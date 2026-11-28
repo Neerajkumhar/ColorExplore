@@ -3,13 +3,16 @@ import ColorDetail from './components/ColorDetail'
 import ColorInput from './components/ColorInput'
 import Header from './components/Header'
 import Hero from './components/Hero'
-import { parseColorCode, type RGB } from './lib/color'
+import PaletteGallery from './components/PaletteGallery'
+import type { UseCase } from './data/paletteRules'
+import { parseColorCode, rgbToHsl, type RGB } from './lib/color'
 
 const INITIAL_CODE = '#4F46E5'
 
 export default function App() {
   const [input, setInput] = useState(INITIAL_CODE)
   const [color, setColor] = useState<RGB>(parseColorCode(INITIAL_CODE)!.rgb)
+  const [useCase, setUseCase] = useState<UseCase>('website')
 
   const parsed = parseColorCode(input)
   const preview = parsed?.rgb ?? color
@@ -41,6 +44,7 @@ export default function App() {
           />
         </div>
         <ColorDetail color={color} />
+        <PaletteGallery hsl={rgbToHsl(color)} useCase={useCase} onUseCaseChange={setUseCase} />
       </main>
     </div>
   )
