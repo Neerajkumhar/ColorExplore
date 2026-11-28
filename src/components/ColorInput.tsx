@@ -1,15 +1,16 @@
 import type { RGB } from '../lib/color'
-import { rgbToHex } from '../lib/color'
+import { parseColorCode, rgbToHex } from '../lib/color'
 
 type ColorInputProps = {
   value: string
   onChange: (value: string) => void
   onApply: () => void
+  onPick: (hex: string) => void
   preview: RGB
   error: string | null
 }
 
-export default function ColorInput({ value, onChange, onApply, preview, error }: ColorInputProps) {
+export default function ColorInput({ value, onChange, onApply, onPick, preview, error }: ColorInputProps) {
   const hex = rgbToHex(preview)
 
   return (
@@ -43,11 +44,15 @@ export default function ColorInput({ value, onChange, onApply, preview, error }:
               error ? 'border-red-300 focus:ring-red-300/60' : 'border-black/10 focus:ring-neutral-900/20'
             }`}
           />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-4 top-1/2 h-7 w-7 -translate-y-1/2 rounded-lg border border-black/10 shadow-inner"
-            style={{ backgroundColor: hex }}
-          />
+          <label className="absolute right-4 top-1/2 h-7 w-7 -translate-y-1/2 cursor-pointer">
+            <input
+              type="color"
+              aria-label="Choose colour visually"
+              value={hex.toLowerCase()}
+              onChange={(event) => onPick(rgbToHex(parseColorCode(event.target.value)!.rgb))}
+              className="h-7 w-7 cursor-pointer appearance-none rounded-full border border-black/10 bg-transparent p-0 shadow-inner focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/40 focus-visible:ring-offset-2 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0"
+            />
+          </label>
         </div>
 
         <button

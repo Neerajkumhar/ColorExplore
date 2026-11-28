@@ -40,6 +40,10 @@ export default function App() {
             onApply={() => {
               if (parsed) setColor(parsed.rgb)
             }}
+            onPick={(hex) => {
+              setInput(hex)
+              setColor(parseColorCode(hex)!.rgb)
+            }}
             preview={preview}
             error={error}
           />
