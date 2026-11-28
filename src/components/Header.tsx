@@ -16,10 +16,16 @@ export default function Header({ accent }: { accent: RGB }) {
           ColorExplore
         </a>
         <div className="flex items-center gap-5 text-[13px] font-medium text-neutral-600 sm:gap-8">
-          <a className="transition-colors hover:text-neutral-950" href="#how-it-works">
+          <a
+            className="rounded-md transition-colors hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/30"
+            href="#how-it-works"
+          >
             How it works
           </a>
-          <a className="transition-colors hover:text-neutral-950" href="#palettes">
+          <a
+            className="rounded-md transition-colors hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/30"
+            href="#palettes"
+          >
             Palettes
           </a>
         </div>

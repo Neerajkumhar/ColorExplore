@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ColorDetail from './components/ColorDetail'
 import ColorInput from './components/ColorInput'
+import Footer from './components/Footer'
 import Header from './components/Header'
 import Hero from './components/Hero'
 import PaletteGallery from './components/PaletteGallery'
@@ -46,6 +47,7 @@ export default function App() {
         <ColorDetail color={color} />
         <PaletteGallery hsl={rgbToHsl(color)} useCase={useCase} onUseCaseChange={setUseCase} />
       </main>
+      <Footer />
     </div>
   )
 }
