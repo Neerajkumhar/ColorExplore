@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { buildPaletteFamily, HARMONIES, type UseCase } from '../data/paletteRules'
 import { copyText } from '../lib/clipboard'
 import type { HSL } from '../lib/color'
@@ -16,6 +17,22 @@ const TABS: { id: UseCase; label: string; hint: string }[] = [
 
 export default function PaletteGallery({ hsl, useCase, onUseCaseChange }: PaletteGalleryProps) {
   const families = HARMONIES.map((harmony) => buildPaletteFamily(harmony, hsl, useCase))
+  const [copied, setCopied] = useState<{ swatch?: string; palette?: string }>({})
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearTimeout(timer.current)
+    }
+  }, [])
+
+  async function handleCopy(key: string, value: string, field: 'swatch' | 'palette') {
+    const ok = await copyText(value)
+    if (!ok) return
+    setCopied({ [field]: key })
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied({}), 1500)
+  }
 
   return (
     <section id="palettes" className="mx-auto mt-24 max-w-6xl scroll-mt-28 px-4 pb-28 sm:px-6">
@@ -76,12 +93,14 @@ export default function PaletteGallery({ hsl, useCase, onUseCaseChange }: Palett
                 <button
                   key={swatch.name}
                   type="button"
-                  onClick={() => copyText(swatch.codes.hex)}
+                  onClick={() => handleCopy(`${family.id}-${swatch.name}`, swatch.codes.hex, 'swatch')}
                   aria-label={`Copy ${swatch.name} ${swatch.codes.hex}`}
                   className="flex w-full items-center justify-between gap-3 py-2.5 text-left transition hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
                 >
                   <span className="text-[12px] text-neutral-500">{swatch.name}</span>
-                  <span className="font-medium tracking-tight text-neutral-800">{swatch.codes.hex}</span>
+                  <span className="font-medium tracking-tight text-neutral-800">
+                    {copied.swatch === `${family.id}-${swatch.name}` ? 'Copied' : swatch.codes.hex}
+                  </span>
                 </button>
               ))}
             </div>
@@ -92,10 +111,16 @@ export default function PaletteGallery({ hsl, useCase, onUseCaseChange }: Palett
 
             <button
               type="button"
-              onClick={() => copyText(family.swatches.map((swatch) => swatch.codes.hex).join(', '))}
+              onClick={() =>
+                handleCopy(
+                  family.id,
+                  family.swatches.map((swatch) => swatch.codes.hex).join(', '),
+                  'palette',
+                )
+              }
               className="mt-5 w-full rounded-xl border border-black/10 bg-white/70 py-2.5 text-[12px] font-semibold text-neutral-700 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/30"
             >
-              Copy palette
+              {copied.palette === family.id ? 'Copied' : 'Copy palette'}
             </button>
           </article>
         ))}
