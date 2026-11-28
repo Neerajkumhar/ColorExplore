@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ColorDetail from './components/ColorDetail'
 import ColorInput from './components/ColorInput'
 import Header from './components/Header'
 import Hero from './components/Hero'
@@ -39,6 +40,7 @@ export default function App() {
             error={error}
           />
         </div>
+        <ColorDetail color={color} />
       </main>
     </div>
   )
