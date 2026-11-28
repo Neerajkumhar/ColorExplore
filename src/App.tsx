@@ -1,3 +1,45 @@
+import { useState } from 'react'
+import ColorInput from './components/ColorInput'
+import Header from './components/Header'
+import Hero from './components/Hero'
+import { parseColorCode, type RGB } from './lib/color'
+
+const INITIAL_CODE = '#4F46E5'
+
 export default function App() {
-  return <main className="min-h-screen p-10 font-sans">ColorExplore</main>
+  const [input, setInput] = useState(INITIAL_CODE)
+  const [color, setColor] = useState<RGB>(parseColorCode(INITIAL_CODE)!.rgb)
+
+  const parsed = parseColorCode(input)
+  const preview = parsed?.rgb ?? color
+  const error =
+    input.trim() && !parsed
+      ? 'That code does not look right. Try #4F46E5 or rgb(79, 70, 229).'
+      : null
+
+  return (
+    <div
+      id="top"
+      className="min-h-screen font-sans"
+      style={{
+        background: `radial-gradient(1200px 600px at 50% -10%, rgba(${color.r}, ${color.g}, ${color.b}, 0.09), transparent 70%), #FAFAF8`,
+      }}
+    >
+      <Header accent={color} />
+      <main>
+        <Hero />
+        <div className="px-4 sm:px-6">
+          <ColorInput
+            value={input}
+            onChange={setInput}
+            onApply={() => {
+              if (parsed) setColor(parsed.rgb)
+            }}
+            preview={preview}
+            error={error}
+          />
+        </div>
+      </main>
+    </div>
+  )
 }
