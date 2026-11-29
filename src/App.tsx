@@ -4,9 +4,10 @@ import ColorInput from './components/ColorInput'
 import Footer from './components/Footer'
 import Header from './components/Header'
 import Hero from './components/Hero'
+import ImagePalette from './components/ImagePalette'
 import PaletteGallery from './components/PaletteGallery'
 import type { UseCase } from './data/paletteRules'
-import { parseColorCode, rgbToHsl, type RGB } from './lib/color'
+import { parseColorCode, rgbToHex, rgbToHsl, type RGB } from './lib/color'
 
 const INITIAL_CODE = '#4F46E5'
 
@@ -33,6 +34,12 @@ export default function App() {
       <Header accent={color} />
       <main>
         <Hero />
+        <ImagePalette
+          onSelect={(rgb) => {
+            setInput(rgbToHex(rgb))
+            setColor(rgb)
+          }}
+        />
         <div className="px-4 sm:px-6">
           <ColorInput
             value={input}

@@ -8,8 +8,8 @@ export default function Hero() {
         One colour. <span className="italic">Everywhere.</span>
       </h1>
       <p className="mx-auto mt-7 max-w-xl text-[16px] leading-relaxed text-neutral-600 sm:text-[18px]">
-        Enter the code your brand was given. See the exact same colour, then get palettes that work
-        for your logo, your website and your print.
+        Paste your logo or enter the code your brand was given. See the exact same colour, then get
+        palettes that work for your website and your print.
       </p>
     </section>
   )

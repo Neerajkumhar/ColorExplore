@@ -18,7 +18,7 @@ A company sells standardised brand colours. A brand buys/chooses a colour there 
 
 - No accounts, login, saved palette library, history or backend/database.
 - No private company colour tokens; input is a real colour code, not a product SKU.
-- No image upload, logo editor, website builder or PDF generation.
+- No image upload, logo editor, website builder or PDF generation. Local image colour extraction supersedes this image non-goal as of 2026-11-29; see `2026-11-29-image-palette-design.md`.
 - No dark mode toggle in this version.
 - No payment flow or colour purchasing.
 
