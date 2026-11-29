@@ -8,9 +8,139 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
     <title>ColorExplore — One colour, every place</title>
+
+    <!-- ===== Preloader styles (scoped so they don't touch the app) ===== -->
+    <style>
+      #preloader{position:fixed;inset:0;z-index:9999;background:#fff;overflow:hidden}
+      #stage{position:absolute;left:50%;top:50%;width:0;height:0}
+      #stage .abs{position:absolute;left:0;top:0}
+      #shadow{
+        left:-38px!important;top:66px!important;width:76px;height:14px;border-radius:50%;
+        background:rgba(35,32,43,.16);filter:blur(4px);opacity:0
+      }
+      #ball{width:88px;height:88px;margin:-44px 0 0 -44px;transform:translateY(-70vh)}
+      #dot{width:88px;height:88px;border-radius:50%;overflow:hidden;background:#ff5d73;transform:translateZ(0)}
+      #dot .sw{position:absolute;inset:0;will-change:transform}
+    </style>
   </head>
   <body>
+
+    <!-- ===== PRELOADER START ===== -->
+    <div id="preloader" role="status" aria-label="Loading">
+      <div id="stage">
+        <div class="abs" id="shadow"></div>
+        <div class="abs" id="ball"><div id="squash"><div id="dot"></div></div></div>
+      </div>
+    </div>
+    <!-- ===== PRELOADER END ===== -->
+
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+
+    <script>
+    (function(){
+      var pre = document.getElementById('preloader'), stage = document.getElementById('stage'),
+          ball = document.getElementById('ball'), squash = document.getElementById('squash'),
+          dot = document.getElementById('dot'), shadow = document.getElementById('shadow');
+
+      var COLORS = ['#ffb547','#2ec4b6','#9b5de5','#ff5d73','#ffd23f','#4f7cff']; // aakhri = blue (yahin ruk jaata hai)
+      var BLUE = COLORS[COLORS.length-1], STEP = 190, DUR = 300, SIZE = 88;
+      var FROM = ['-100%,0','0,-100%','100%,0','0,100%'];             // left, top, right, bottom
+      var reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+      var loaded = document.readyState === 'complete';
+      var loadDeadline = Date.now() + 8000; // safety: kabhi bhi site ko forever block na kare
+      window.addEventListener('load', function(){ loaded = true; });
+
+      var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+      var tf = function(t,extra){ var o = {transform:t}; for (var k in extra) o[k] = extra[k]; return o; };
+
+      // Rang ke chheente (dots) jo circle se bahar udte hain
+      function burst(colors, n, far){
+        for (var i = 0; i < n; i++){
+          var a = (i/n)*Math.PI*2 + Math.random()*.5, d = far*(.7+Math.random()*.6),
+              s = 6 + Math.random()*8, p = document.createElement('div');
+          p.className = 'abs';
+          p.style.cssText = 'width:'+s+'px;height:'+s+'px;margin:'+(-s/2)+'px 0 0 '+(-s/2)+'px;border-radius:50%;background:'+colors[i%colors.length];
+          stage.insertBefore(p, ball);
+          p.animate([{transform:'translate(0,0) scale(1)',opacity:1},
+                     {transform:'translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px) scale(0)',opacity:.2}],
+                    {duration:550+Math.random()*350, easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish = function(){ this.effect.target.remove(); };
+        }
+      }
+      // Rang ki ring jo failti hai
+      function ring(color, scale){
+        var r = document.createElement('div'); r.className = 'abs';
+        r.style.cssText = 'width:'+SIZE+'px;height:'+SIZE+'px;margin:'+(-SIZE/2)+'px 0 0 '+(-SIZE/2)+'px;border-radius:50%;border:3px solid '+color;
+        stage.insertBefore(r, ball);
+        r.animate([{transform:'scale(1)',opacity:.8},{transform:'scale('+scale+')',opacity:0}],
+                  {duration:750, easing:'ease-out'}).onfinish = function(){ r.remove(); };
+      }
+      var beat = function(k, ms){ squash.animate([tf('scale(1)'),tf('scale('+k+')',{offset:.4}),tf('scale(1)')],{duration:ms,easing:'ease-out'}); };
+
+      async function run(){
+        if (reduce){ dot.style.background = BLUE; ball.style.transform = 'none'; await wait(600); return finish(false); }
+
+        // 1) Gend upar se girti hai, squash hoti hai, ek baar uchhalti hai
+        shadow.animate([{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'scale(1)'}],{duration:520,easing:'ease-in',fill:'forwards'});
+        ball.animate([tf('translateY(-70vh)'),tf('translateY(0)')],{duration:520,easing:'cubic-bezier(.55,0,1,.7)',fill:'forwards'});
+        await wait(520);
+        ball.style.transform = 'none';
+        squash.animate([{transform:'scale(1,1)',transformOrigin:'50% 100%'},{transform:'scale(1.4,.6)',transformOrigin:'50% 100%',offset:.3},
+                        {transform:'scale(.9,1.12)',transformOrigin:'50% 100%',offset:.65},{transform:'scale(1,1)',transformOrigin:'50% 100%'}],{duration:480,easing:'ease-out'});
+        ball.animate([tf('translateY(0)',{easing:'ease-out'}),tf('translateY(-56px)',{offset:.5,easing:'ease-in'}),tf('translateY(0)')],{duration:620});
+        shadow.animate([tf('scale(1)',{easing:'ease-out'}),tf('scale(.6)',{offset:.5,easing:'ease-in'}),tf('scale(1)')],{duration:620});
+        await wait(620);
+        squash.animate([{transform:'scale(1.15,.85)',transformOrigin:'50% 100%'},{transform:'scale(1)',transformOrigin:'50% 100%'}],{duration:220});
+        await wait(260);
+
+        // 2) Circle ke andar rang dhad-dhad-dhad swipe
+        for (var i = 0; i < COLORS.length; i++){
+          var last = i === COLORS.length-1, c = COLORS[i];
+          var p = document.createElement('div'); p.className = 'sw'; p.style.background = c; dot.appendChild(p);
+          p.animate([tf('translate('+FROM[i%4]+')'),tf('translate(0,0)')],{duration:DUR,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
+          await wait(DUR*.7);
+          if (last){
+            // Blue par aakar jelly wobble + sabhi rangon ka dhamaka
+            squash.animate([tf('scale(1)'),tf('scale(1.35,.8)',{offset:.2}),tf('scale(.88,1.15)',{offset:.45}),tf('scale(1.08,.95)',{offset:.7}),tf('scale(1)')],{duration:750,easing:'ease-out'});
+            burst(COLORS, 18, 150); ring(BLUE, 2.6); setTimeout(function(){ ring(BLUE, 3.4); }, 140);
+            await wait(300);
+          } else {
+            beat(1.14, 260); burst([c], 8, 95); ring(c, 1.9);
+            await wait(STEP - DUR*.7);
+          }
+        }
+
+        // 3) Blue par ruk kar halka sa hawa mein tairta hai, website load hone tak
+        await wait(500);
+        var fl = ball.animate([tf('translateY(0)'),tf('translateY(-9px)'),tf('translateY(0)')],{duration:1400,iterations:Infinity,easing:'ease-in-out'});
+        shadow.animate([tf('scale(1)'),tf('scale(.85)'),tf('scale(1)')],{duration:1400,iterations:Infinity,easing:'ease-in-out'});
+        while (!loaded && Date.now() < loadDeadline) await wait(100);
+        await wait(300);
+        fl.cancel();
+        finish(true);
+      }
+
+      // 4) Website khulti hai: blue circle poori screen bharta hai, phir parda upar uthta hai
+      async function finish(fancy){
+        if (fancy){
+          shadow.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'});
+          squash.animate([tf('scale(1)'),tf('scale(.8)')],{duration:200,easing:'ease-out',fill:'forwards'});
+          await wait(200);
+          var S = Math.hypot(innerWidth, innerHeight)/SIZE*1.05;
+          squash.animate([tf('scale(.8)'),tf('scale('+S+')')],{duration:650,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
+          await wait(650);
+          pre.style.background = BLUE;
+          pre.style.borderRadius = '0 0 50% 50% / 0 0 10vh 10vh';
+          await pre.animate([tf('translateY(0)'),tf('translateY(-110%)')],{duration:800,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'}).finished;
+        } else {
+          await pre.animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'}).finished;
+        }
+        pre.remove();
+        document.dispatchEvent(new Event('preloader:done'));
+      }
+
+      run();
+    })();
+    </script>
   </body>
 </html>
