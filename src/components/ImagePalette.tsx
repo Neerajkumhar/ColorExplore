@@ -9,6 +9,7 @@ type ImagePaletteProps = {
 export default function ImagePalette({ onSelect }: ImagePaletteProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const onSelectRef = useRef(onSelect)
+  const busyRef = useRef(false)
   const [colors, setColors] = useState<ExtractedColor[]>([])
   const [fileName, setFileName] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -27,6 +28,8 @@ export default function ImagePalette({ onSelect }: ImagePaletteProps) {
   }, [previewUrl])
 
   const run = useCallback(async (file: File) => {
+    if (busyRef.current) return
+    busyRef.current = true
     setBusy(true)
     setError(null)
     try {
@@ -45,6 +48,7 @@ export default function ImagePalette({ onSelect }: ImagePaletteProps) {
           : 'That image could not be opened. Try another file.',
       )
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }, [])

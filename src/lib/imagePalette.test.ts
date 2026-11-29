@@ -43,6 +43,78 @@ describe('extractPaletteFromPixels', () => {
     ]
     expect(extractPaletteFromPixels(pixels(...many)).length).toBeLessThanOrEqual(6)
   })
+
+  it('ignores an off-white background when pixel dimensions are known', () => {
+    const data = pixels(
+      [245, 245, 245, 255], [245, 245, 245, 255], [245, 245, 245, 255], [245, 245, 245, 255],
+      [245, 245, 245, 255], [255, 0, 0, 255], [255, 0, 0, 255], [245, 245, 245, 255],
+      [245, 245, 245, 255], [245, 245, 245, 255], [245, 245, 245, 255], [245, 245, 245, 255],
+    )
+    const result = extractPaletteFromPixels(data, 4, 3)
+    expect(result).toHaveLength(1)
+    expect(result[0].hex).toBe('#FF0000')
+  })
+
+  it('keeps a white mark on a dark background', () => {
+    const data = pixels(
+      [17, 17, 17, 255], [17, 17, 17, 255], [17, 17, 17, 255],
+      [17, 17, 17, 255], [255, 255, 255, 255], [17, 17, 17, 255],
+      [17, 17, 17, 255], [17, 17, 17, 255], [17, 17, 17, 255],
+    )
+    const result = extractPaletteFromPixels(data, 3, 3)
+    expect(result).toHaveLength(1)
+    expect(result[0].hex).toBe('#FFFFFF')
+  })
+
+  it('ignores a white background even when the logo touches the border', () => {
+    const r: [number, number, number, number] = [255, 0, 0, 255]
+    const w: [number, number, number, number] = [255, 255, 255, 255]
+    const result = extractPaletteFromPixels(pixels(
+      r, r, r, r,
+      w, w, w, w,
+      w, w, w, w,
+      r, r, r, w,
+    ), 4, 4)
+    expect(result).toHaveLength(1)
+    expect(result[0].hex).toBe('#FF0000')
+  })
+
+  it('keeps a white mark on a transparent background', () => {
+    const clear: [number, number, number, number] = [0, 0, 0, 0]
+    const white: [number, number, number, number] = [255, 255, 255, 255]
+    const result = extractPaletteFromPixels(pixels(
+      clear, clear, clear,
+      clear, white, clear,
+      clear, clear, clear,
+    ), 3, 3)
+    expect(result).toHaveLength(1)
+    expect(result[0].hex).toBe('#FFFFFF')
+  })
+
+  it('keeps a saturated dark logo tile as a brand colour', () => {
+    const data = pixels(
+      [10, 20, 60, 255], [10, 20, 60, 255], [10, 20, 60, 255],
+      [10, 20, 60, 255], [255, 255, 255, 255], [10, 20, 60, 255],
+      [10, 20, 60, 255], [10, 20, 60, 255], [10, 20, 60, 255],
+    )
+    const result = extractPaletteFromPixels(data, 3, 3)
+    expect(result.map((color) => color.hex)).toContain('#0A143C')
+  })
+
+  it('makes share percentages add up to 100', () => {
+    const result = extractPaletteFromPixels(pixels(
+      [255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255],
+    ))
+    expect(result.reduce((sum, color) => sum + color.share, 0)).toBe(100)
+  })
+
+  it('keeps a solid image when every pixel looks like background', () => {
+    const result = extractPaletteFromPixels(pixels(
+      [10, 90, 200, 255], [10, 90, 200, 255], [10, 90, 200, 255], [10, 90, 200, 255],
+    ), 2, 2)
+    expect(result).toHaveLength(1)
+    expect(result[0].hex).toBe('#0A5AC8')
+  })
 })
 
 describe('extractPaletteFromFile', () => {
@@ -75,5 +147,29 @@ describe('extractPaletteFromFile', () => {
     vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('decode failed')))
     const file = new File(['x'], 'broken.png', { type: 'image/png' })
     await expect(extractPaletteFromFile(file)).rejects.toThrow('That image could not be opened. Try another file.')
+  })
+
+  it('routes SVG files through the Image path and rasterises a viewBox without intrinsic size', async () => {
+    const drawImage = vi.fn()
+    vi.stubGlobal('createImageBitmap', vi.fn())
+    vi.stubGlobal('Image', class {
+      naturalWidth = 0
+      naturalHeight = 0
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_value: string) {
+        this.onload?.()
+      }
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage,
+      getImageData: () => ({ data: pixels([255, 0, 0, 255], [255, 0, 0, 255]) }),
+    } as unknown as CanvasRenderingContext2D)
+
+    const svg = new File(['<svg viewBox="0 0 200 100"></svg>'], 'logo.svg', { type: 'image/svg+xml' })
+    await extractPaletteFromFile(svg)
+
+    expect(createImageBitmap).not.toHaveBeenCalled()
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 160, 80)
   })
 })
