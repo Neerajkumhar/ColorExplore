@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import ColorDetail from './components/ColorDetail'
 import ColorInput from './components/ColorInput'
 import Footer from './components/Footer'
@@ -31,6 +32,7 @@ export default function App() {
         background: `radial-gradient(1200px 600px at 50% -10%, rgba(${color.r}, ${color.g}, ${color.b}, 0.09), transparent 70%), #FAFAF8`,
       }}
     >
+      <Analytics />
       <Header accent={color} />
       <main>
         <Hero />
